@@ -1,0 +1,134 @@
+using Microsoft.EntityFrameworkCore;
+using TrabajadoresPrueba.Data;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Configurar conexión a base de datos en memoria (rápido para prueba)
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseInMemoryDatabase("TrabajadoresPrueba"));
+
+// Habilitar controladores y swagger
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+var app = builder.Build();
+
+// Middleware
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+namespace TrabajadoresPrueba.Models
+{
+    public class Trabajador
+    {
+        public int Id { get; set; }
+        public string Nombres { get; set; } = string.Empty;
+        public string Apellidos { get; set; } = string.Empty;
+        public string TipoDocumento { get; set; } = string.Empty;
+        public string NumeroDocumento { get; set; } = string.Empty;
+        public string Sexo { get; set; } = string.Empty;
+        public DateTime FechaNacimiento { get; set; }
+        public string Foto { get; set; } = string.Empty;
+        public string Direccion { get; set; } = string.Empty;
+    }
+}
+using Microsoft.EntityFrameworkCore;
+using TrabajadoresPrueba.Models;
+
+namespace TrabajadoresPrueba.Data
+{
+    public class ApplicationDbContext : DbContext
+    {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+            : base(options)
+        {
+        }
+
+        public DbSet<Trabajador> Trabajadores { get; set; }
+    }
+}
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using TrabajadoresPrueba.Data;
+using TrabajadoresPrueba.Models;
+
+namespace TrabajadoresPrueba.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class TrabajadoresController : ControllerBase
+    {
+        private readonly ApplicationDbContext _context;
+
+        public TrabajadoresController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        // GET: api/trabajadores
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<Trabajador>>> GetTrabajadores()
+        {
+            return await _context.Trabajadores.ToListAsync();
+        }
+
+        // GET: api/trabajadores/5
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Trabajador>> GetTrabajador(int id)
+        {
+            var trabajador = await _context.Trabajadores.FindAsync(id);
+            if (trabajador == null)
+                return NotFound();
+
+            return trabajador;
+        }
+
+        // POST: api/trabajadores
+        [HttpPost]
+        public async Task<ActionResult<Trabajador>> PostTrabajador(Trabajador trabajador)
+        {
+            _context.Trabajadores.Add(trabajador);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction(nameof(GetTrabajador), new { id = trabajador.Id }, trabajador);
+        }
+
+        // PUT: api/trabajadores/5
+        [HttpPut("{id}")]
+        public async Task<IActionResult> PutTrabajador(int id, Trabajador trabajador)
+        {
+            if (id != trabajador.Id)
+                return BadRequest();
+
+            _context.Entry(trabajador).State = EntityState.Modified;
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        // DELETE: api/trabajadores/5
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteTrabajador(int id)
+        {
+            var trabajador = await _context.Trabajadores.FindAsync(id);
+            if (trabajador == null)
+                return NotFound();
+
+            _context.Trabajadores.Remove(trabajador);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+    }
+}
+cd TrabajadoresPrueba
+dotnet run
